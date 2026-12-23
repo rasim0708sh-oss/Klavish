@@ -21,22 +21,42 @@ textarea{border:2px solid var(--acc);resize:vertical}
 button{margin:.6rem 0;padding:.7rem 1.2rem;border:0;border-radius:8px;background:var(--acc);color:var(--card);font:600 1rem system-ui;cursor:pointer}
 p,li{color:var(--mute)}
 #result{color:var(--ink);font-weight:600}
+#kb{margin:.5rem 0}.row{display:flex;justify-content:center;gap:2px;margin-bottom:2px}
+#kb button{margin:0;padding:0;flex:1;min-width:0;max-width:3rem;height:2.9rem;background:var(--card);color:var(--ink);border:1px solid var(--mute);font:600 .75rem/1.3 system-ui}
+#kb button i{display:block;font-style:normal;color:var(--bad);font-size:.95rem}
+#kb button.hit{background:var(--acc);color:var(--card)}#kb button.hit i{color:var(--card)}
+#kb .space{max-width:16rem;flex:6}
 </style>
 </head>
 <body>
 <main>
+<select id="lang" aria-label="Language" style="font:inherit;padding:.4rem;float:right"><option value="kk">Қазақша</option><option value="ru">Русский</option><option value="en">English</option></select>
 <h1>Теру жарысы</h1>
 <p>Мәтінді дәл солай теріңіз. Уақыт бірінші әріптен басталады.</p>
 <div id="time">00:00</div>
 <div id="text"></div>
 <textarea id="input" rows="4" aria-label="Мәтінді осында теріңіз" placeholder="Осында теріңіз" autocomplete="off" autocorrect="off" spellcheck="false"></textarea>
+<div id="kb"></div>
 <button id="next">Басқа мәтін</button>
 <p id="result" aria-live="polite"></p>
 <h2>Менің нәтижелерім</h2>
 <ul id="log"><li>Әзірге нәтиже жоқ.</li></ul>
 </main>
 <script>
-const S=["Таңертең күн шығып, дала алтын түске боялды.","Айгүл кітапханадан қызықты кітап алып келді.","Жайық өзенінің жағасында балықшылар отыр.","Атам маған ерте тұрудың пайдасын айтты.","Қыста қар жауып, аула аппақ болды.","Мен болашақта бағдарламашы болғым келеді.","Кішкентай мысық терезеден көшеге қарады.","Достарым кешке доп ойнауға шақырды.","Анам ыстық бауырсақ пісіріп берді.","Ғарышкерлер жұлдыздарды жақыннан көреді.","Көктемде даладағы қызғалдақтар гүлдейді.","Әр күні аздап жаттықсаң, шебер боласың.","Пойыз түнде ұзақ жолға аттанды.","Домбыраның үні бүкіл үйге тарады.","Робот бөлмені жинап, гүлдерге су құйды.","Бүркіт биікте қалықтап ұшып жүр.","Жаңа жыл қарсаңында қала жарқырап тұр.","Інім алғаш рет велосипед тепті."];
+const L={
+kk:{a:"Айгүл|Менің атам|Кішкентай Әлихан|Біздің мұғалім|Досым Нұрлан|Апам|Жас дәрігер|Көрші бала|Менің әкем|Ақылды оқушы",
+b:"таңертең ерте тұрды|қызықты кітап оқыды|саябақта серуендеді|дәмді бауырсақ жеді|досына хат жазды|әдемі сурет салды|бөлмесін мұқият жинады|гүлдерге су құйды|кешкі аспанға қарады|домбыра тыңдады|дүкеннен жылы нан алды|өзен жағасына барды|жаңа ән үйренді|ыстық шай ішті|велосипедпен қыдырды|шахмат ойнады|аулада ағаш отырғызды|ағылшын тілін қайталады|ауылға қонаққа барды|ұзақ ойланып отырды"},
+ru:{a:"Айгуль|Мой дедушка|Маленький Алихан|Наш учитель|Друг Нурлан|Бабушка|Молодой врач|Соседский мальчик|Мой папа|Умный ученик",
+b:"рано встаёт по утрам|читает интересную книгу|гуляет в тихом парке|ест вкусные баурсаки|пишет письмо другу|рисует красивую картину|тщательно убирает комнату|поливает цветы во дворе|смотрит на вечернее небо|слушает звуки домбры|покупает тёплый хлеб|идёт на берег реки|разучивает новую песню|пьёт горячий чай|катается на велосипеде|играет в шахматы|сажает дерево у дома|повторяет английские слова|едет в гости в аул|долго думает о будущем"},
+en:{a:"Aigul|My grandfather|Little Alikhan|Our teacher|My friend Nurlan|My grandmother|The young doctor|The boy next door|My father|The clever student",
+b:"wakes up early every morning|reads an interesting book|walks in the quiet park|eats tasty baursaks|writes a letter to a friend|paints a beautiful picture|carefully cleans the room|waters the flowers in the yard|looks at the evening sky|listens to the dombra|buys some warm bread|goes to the river bank|learns a new song|drinks a cup of hot tea|rides a bicycle|plays a game of chess|plants a tree near the house|repeats new English words|visits the village|thinks about the future"}};
+const UI={
+kk:["Теру жарысы","Мәтінді дәл солай теріңіз. Уақыт бірінші әріптен басталады.","Осында теріңіз","Басқа мәтін","Менің нәтижелерім","Әзірге нәтиже жоқ.","Жарайсыз!","мин","сек","таңба/мин"],
+ru:["Гонка набора","Наберите текст точно так же. Время пойдёт с первой буквы.","Печатайте здесь","Другой текст","Мои результаты","Пока нет результатов.","Отлично!","мин","сек","зн/мин"],
+en:["Typing race","Type the text exactly. The timer starts with the first letter.","Type here","New text","My results","No results yet.","Well done!","min","sec","chars/min"]};
+for(const k in L){const b=L[k].b.split("|");L[k]=L[k].a.split("|").flatMap(x=>b.map(y=>x+" "+y+"."))}
+let lang="kk";
+try{const v=localStorage.getItem("lang");if(L[v])lang=v}catch(e){}
 const $=id=>document.getElementById(id),input=$("input");
 let target="",start=0,timer,done=false,last=[],log=[];
 try{log=JSON.parse(localStorage.getItem("log"))||[]}catch(e){}
@@ -44,9 +64,37 @@ const fmt=ms=>{const s=Math.floor(ms/1000);return String(Math.floor(s/60)).padSt
 function paint(){
   const v=input.value;
   $("text").replaceChildren(...[...target].map((c,i)=>{const e=document.createElement("span");e.textContent=c;if(i<v.length)e.className=v[i]===c?"ok":"bad";return e}));
+  hint();
+}
+const ROWS=["Ё)|1\"|2Ә|3І|4Ң|5Ғ|6,|7.|8Ү|9Ұ|0Қ| Ө| Һ","QЙ|WЦ|EУ|RК|TЕ|YН|UГ|IШ|OЩ|PЗ| Х| Ъ","AФ|SЫ|DВ|FА|GП|HР|JО|KЛ|LД| Ж| Э","ZЯ|XЧ|CС|VМ|BИ|NТ|MЬ| Б| Ю","space|."];
+const keys=[];
+ROWS.forEach(r=>{const row=document.createElement("div");row.className="row";
+  r.split("|").filter(Boolean).forEach(k=>{
+    const b=document.createElement("button"),sp=k==="space",dot=k===".";
+    const top=sp||dot?"":k[0].trim(),low=sp?" ":dot?".":k.slice(1).trim();
+    if(sp){b.className="space";b.setAttribute("aria-label","Space")}
+    else{b.textContent=top;const i=document.createElement("i");i.textContent=low;b.append(i)}
+    b.onclick=()=>{
+      if(done)return;
+      let c=sp||dot?low:lang==="en"?top:low[0]||top;
+      const t=target[input.value.length]||"";
+      c=t===t.toLowerCase()?c.toLowerCase():c.toUpperCase();
+      input.value+=c;input.dispatchEvent(new Event("input"));
+    };
+    keys.push({b,top,low,sp});row.append(b);
+  });
+  $("kb").append(row);
+});
+function hint(){
+  const c=done?"":(target[input.value.length]||"").toUpperCase();
+  let found=false;
+  keys.forEach(k=>{
+    const on=!found&&!!c&&(k.sp?c===" ":(c==="."?k.low===".":lang==="en"?k.top===c:k.low.includes(c)));
+    if(on)found=true;k.b.classList.toggle("hit",on);
+  });
 }
 function fresh(){
-  const pool=S.filter(x=>!last.includes(x)).sort(()=>Math.random()-.5);
+  const pool=L[lang].filter(x=>!last.includes(x)).sort(()=>Math.random()-.5);
   last=pool.slice(0,2);target=last.join(" ");
   clearInterval(timer);start=0;done=false;input.value="";input.readOnly=false;
   $("time").textContent="00:00";$("result").textContent="";paint();
@@ -59,19 +107,27 @@ input.addEventListener("input",()=>{
   if(!start&&input.value){start=Date.now();timer=setInterval(()=>$("time").textContent=fmt(Date.now()-start),200)}
   paint();
   if(input.value===target){
-    done=true;input.readOnly=true;clearInterval(timer);
+    done=true;input.readOnly=true;hint();clearInterval(timer);
     const ms=Date.now()-start,sec=Math.max(ms/1000,.1),m=Math.floor(sec/60),s=(sec%60).toFixed(1);
     const d=new Date(),p=n=>String(n).padStart(2,"0");
-    const when=p(d.getDate())+"."+p(d.getMonth()+1)+"."+d.getFullYear()+", сағат "+p(d.getHours())+":"+p(d.getMinutes())+":"+p(d.getSeconds());
-    const line=when+" — "+m+" мин "+s+" сек, минутына "+Math.round(target.length/sec*60)+" таңба";
-    $("time").textContent=fmt(ms);$("result").textContent="Жарайсыз! "+line;
+    const when=p(d.getDate())+"."+p(d.getMonth()+1)+"."+d.getFullYear()+", "+p(d.getHours())+":"+p(d.getMinutes())+":"+p(d.getSeconds());
+    const u=UI[lang],line=when+" — "+m+" "+u[7]+" "+s+" "+u[8]+", "+Math.round(target.length/sec*60)+" "+u[9];
+    $("time").textContent=fmt(ms);$("result").textContent=UI[lang][6]+" "+line;
     log=[line,...log].slice(0,10);show();
     try{localStorage.setItem("log",JSON.stringify(log))}catch(e){}
   }
 });
 input.addEventListener("paste",e=>e.preventDefault());
 $("next").onclick=()=>{fresh();input.focus()};
-show();fresh();
+function apply(){
+  const u=UI[lang];document.documentElement.lang=lang;document.title=u[0];$("lang").value=lang;
+  document.querySelector("h1").textContent=u[0];document.querySelector("main>p").textContent=u[1];
+  input.placeholder=u[2];$("next").textContent=u[3];document.querySelector("h2").textContent=u[4];
+  if(!log.length)$("log").firstElementChild.textContent=u[5];
+  fresh();
+}
+$("lang").onchange=e=>{lang=e.target.value;try{localStorage.setItem("lang",lang)}catch(x){}apply()};
+show();apply();
 </script>
 </body>
 </html>
