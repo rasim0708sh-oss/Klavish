@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Теру жарысы</title>
+<meta name="claude:search" content="Қазақша мәтін теру жылдамдығын өлшейтін ойын. Әр жолы жаңа мәтін шығады, ойыншы оны қайта теріп, минут, секунд, қателер мен жазған уақытын көреді. Typing speed game in Kazakh.">
+<style>
+:root{--bg:#e9f1f4;--card:#fff;--ink:#14323f;--mute:#5a737e;--acc:#00718f;--ok:#17794a;--bad:#c4314b;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f232c;--card:#17333f;--ink:#e6f2f6;--mute:#9bb5bf;--acc:#4fc3dd;--ok:#62d69c;--bad:#ff8095;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f232c;--card:#17333f;--ink:#e6f2f6;--mute:#9bb5bf;--acc:#4fc3dd;--ok:#62d69c;--bad:#ff8095;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:40rem;margin:auto;padding:1.25rem}
+h1{margin:.2rem 0}
+#time{font-size:3.2rem;font-weight:800;color:var(--acc);font-variant-numeric:tabular-nums}
+#text,textarea{width:100%;background:var(--card);color:var(--ink);border-radius:10px;padding:1rem;font:1.2rem/1.7 system-ui,sans-serif}
+#text{user-select:none;margin:.5rem 0}
+.ok{color:var(--ok)}.bad{color:var(--bad);text-decoration:underline;background:#c4314b22}
+textarea{border:2px solid var(--acc);resize:vertical}
+button{margin:.6rem 0;padding:.7rem 1.2rem;border:0;border-radius:8px;background:var(--acc);color:var(--card);font:600 1rem system-ui;cursor:pointer}
+p,li{color:var(--mute)}
+#result{color:var(--ink);font-weight:600}
+</style>
+</head>
+<body>
+<main>
+<h1>Теру жарысы</h1>
+<p>Мәтінді дәл солай теріңіз. Уақыт бірінші әріптен басталады.</p>
+<div id="time">00:00</div>
+<div id="text"></div>
+<textarea id="input" rows="4" aria-label="Мәтінді осында теріңіз" placeholder="Осында теріңіз" autocomplete="off" autocorrect="off" spellcheck="false"></textarea>
+<button id="next">Басқа мәтін</button>
+<p id="result" aria-live="polite"></p>
+<h2>Менің нәтижелерім</h2>
+<ul id="log"><li>Әзірге нәтиже жоқ.</li></ul>
+</main>
+<script>
+const S=["Таңертең күн шығып, дала алтын түске боялды.","Айгүл кітапханадан қызықты кітап алып келді.","Жайық өзенінің жағасында балықшылар отыр.","Атам маған ерте тұрудың пайдасын айтты.","Қыста қар жауып, аула аппақ болды.","Мен болашақта бағдарламашы болғым келеді.","Кішкентай мысық терезеден көшеге қарады.","Достарым кешке доп ойнауға шақырды.","Анам ыстық бауырсақ пісіріп берді.","Ғарышкерлер жұлдыздарды жақыннан көреді.","Көктемде даладағы қызғалдақтар гүлдейді.","Әр күні аздап жаттықсаң, шебер боласың.","Пойыз түнде ұзақ жолға аттанды.","Домбыраның үні бүкіл үйге тарады.","Робот бөлмені жинап, гүлдерге су құйды.","Бүркіт биікте қалықтап ұшып жүр.","Жаңа жыл қарсаңында қала жарқырап тұр.","Інім алғаш рет велосипед тепті."];
+const $=id=>document.getElementById(id),input=$("input");
+let target="",start=0,timer,done=false,last=[],log=[];
+try{log=JSON.parse(localStorage.getItem("log"))||[]}catch(e){}
+const fmt=ms=>{const s=Math.floor(ms/1000);return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")};
+function paint(){
+  const v=input.value;
+  $("text").replaceChildren(...[...target].map((c,i)=>{const e=document.createElement("span");e.textContent=c;if(i<v.length)e.className=v[i]===c?"ok":"bad";return e}));
+}
+function fresh(){
+  const pool=S.filter(x=>!last.includes(x)).sort(()=>Math.random()-.5);
+  last=pool.slice(0,2);target=last.join(" ");
+  clearInterval(timer);start=0;done=false;input.value="";input.readOnly=false;
+  $("time").textContent="00:00";$("result").textContent="";paint();
+}
+function show(){
+  if(log.length)$("log").replaceChildren(...log.map(t=>{const li=document.createElement("li");li.textContent=t;return li}));
+}
+input.addEventListener("input",()=>{
+  if(done)return;
+  if(!start&&input.value){start=Date.now();timer=setInterval(()=>$("time").textContent=fmt(Date.now()-start),200)}
+  paint();
+  if(input.value===target){
+    done=true;input.readOnly=true;clearInterval(timer);
+    const ms=Date.now()-start,sec=Math.max(ms/1000,.1),m=Math.floor(sec/60),s=(sec%60).toFixed(1);
+    const d=new Date(),p=n=>String(n).padStart(2,"0");
+    const when=p(d.getDate())+"."+p(d.getMonth()+1)+"."+d.getFullYear()+", сағат "+p(d.getHours())+":"+p(d.getMinutes())+":"+p(d.getSeconds());
+    const line=when+" — "+m+" мин "+s+" сек, минутына "+Math.round(target.length/sec*60)+" таңба";
+    $("time").textContent=fmt(ms);$("result").textContent="Жарайсыз! "+line;
+    log=[line,...log].slice(0,10);show();
+    try{localStorage.setItem("log",JSON.stringify(log))}catch(e){}
+  }
+});
+input.addEventListener("paste",e=>e.preventDefault());
+$("next").onclick=()=>{fresh();input.focus()};
+show();fresh();
+</script>
+</body>
+</html>
